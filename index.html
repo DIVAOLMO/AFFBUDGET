@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!-- ============================================================
+       index.html — Tableau de bord Pilotage budgétaire
+       ============================================================
+       Ce fichier est le "squelette" de la page.
+       Il ne contient presque aucun style visuel : tout est dans style.css.
+       Il ne contient aucune donnée : tout vient de data.csv.
+
+       Pour modifier l'apparence  → modifier style.css
+       Pour modifier les données   → modifier data.csv
+       Pour modifier la structure  → modifier ce fichier
+
+       ⚠ IMPORTANT : ouvrir via VS Code Live Server
+         (clic droit sur index.html → "Open with Live Server")
+         Un double-clic ne fonctionnera pas (le CSV ne se charge pas).
+       ============================================================ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pilotage budgétaire</title>
+
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Chart.js pour le graphique en barres groupées -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+
+<body>
+
+  <h1 class="sr-only">Tableau de bord pilotage budgétaire — indicateurs clés et analyse réalisé vs objectif</h1>
+
+  <!-- ============================================================
+       CONTENEUR PRINCIPAL
+       ============================================================ -->
+  <div class="dashboard-wrapper">
+
+    <!-- ============================================================
+         EN-TÊTE — Titre fixe + libellé affaire depuis data.csv [meta]
+         ============================================================ -->
+    <div class="dashboard-header">
+      <!-- Titre fixe — pour le modifier : changer le texte ici directement -->
+      <div class="db-title">Pilotage budgétaire</div>
+      <!-- Libellé de l'affaire — injecté par le JS depuis [meta] affaire -->
+      <div class="db-affaire" id="db-affaire">Chargement…</div>
+    </div>
+
+    <!-- ============================================================
+         GRILLE KPI — 6 cartes
+         Construite dynamiquement par le JS depuis [kpi] dans data.csv
+         ============================================================ -->
+    <div class="kpi-grid" id="kpi-grid">
+      <!-- Injecté par le JS -->
+    </div>
+
+    <!-- ============================================================
+         GRAPHIQUE — Barres groupées réalisé vs objectif
+         Construit dynamiquement par le JS depuis [budget] dans data.csv
+         ============================================================ -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <!-- Titre du graphique — modifiable directement ici -->
+          <div class="chart-title">Analyse réalisé vs objectif</div>
+          <div class="chart-subtitle">Montants par code budget</div>
+        </div>
+      </div>
+
+      <!--
+        Zone de dessin Chart.js.
+        La hauteur est contrôlée par .chart-canvas-wrapper dans style.css.
+      -->
+      <div class="chart-canvas-wrapper">
+        <canvas id="budgetChart" role="img" aria-label="Graphique réalisé vs objectif par code budget">
+          Données chargées dynamiquement depuis data.csv.
+        </canvas>
+      </div>
+
+      <!-- Légende des couleurs — fixe -->
+      <div class="chart-legend">
+        <span class="legend-item">
+          <span class="legend-dot" style="background:#85b7eb"></span>
+          Montant réalisé
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot" style="background:#185fa5"></span>
+          Montant objectif
+        </span>
+      </div>
+    </div>
+
+  </div><!-- /dashboard-wrapper -->
+
+
+  <!-- ============================================================
+       JAVASCRIPT — Lecture de data.csv et construction de la page
+       ============================================================ -->
+  <script>
+
+    /* ----------------------------------------------------------
+       ICÔNES SVG par couleur de KPI
+    ---------------------------------------------------------- */
+    const ICONS = {
+      blue:   `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#185fa5" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+      green:  `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b6d11" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      amber:  `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#854f0b" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      purple: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#534ab7" stroke-width="2" stroke-linecap="round"><polyline points="22 17 13 8 8 13 2 7"/><polyline points="16 17 22 17 22 11"/></svg>`,
+      red:    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a32d2d" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+    };
+
+    /* ----------------------------------------------------------
+       COULEURS DES BARRES DU GRAPHIQUE
+       → Pour changer : modifier ces deux valeurs hex
+    ---------------------------------------------------------- */
+    const COLOR_REALISE  = '#85b7eb';   /* bleu clair — réalisé  */
+    const COLOR_OBJECTIF = '#185fa5';   /* bleu foncé — objectif */
+
+
+    /* ----------------------------------------------------------
+       LECTURE DU FICHIER data.csv
+       ⚠ Nécessite Live Server dans VS Code
+    ---------------------------------------------------------- */
+    fetch('data.csv')
+      .then(response => {
+        if (!response.ok) throw new Error('Impossible de charger data.csv');
+        return response.text();
+      })
+      .then(csvText => {
+        const data = parseCSV(csvText);
+        buildDashboard(data);
+      })
+      .catch(error => {
+        console.error('Erreur :', error);
+        document.getElementById('kpi-grid').innerHTML =
+          '<p style="color:red;padding:1rem;grid-column:1/-1">⚠ Erreur : impossible de charger data.csv. ' +
+          'Ouvrez ce fichier depuis VS Code Live Server.</p>';
+      });
+
+
+    /* ----------------------------------------------------------
+       FONCTION : parseCSV(texte)
+       Découpe le CSV en sections et retourne :
+       {
+         meta   : { affaire, phase },
+         kpi    : [ { id, label, valeur, unite, couleur } ],
+         budget : [ { code, objectif, realise } ]
+       }
+    ---------------------------------------------------------- */
+    function parseCSV(text) {
+      const result = { meta: {}, kpi: [], budget: [] };
+      const lines  = text.split('\n');
+      let section  = null;
+      let headers  = null;
+
+      lines.forEach(rawLine => {
+        const line = rawLine.trim();
+
+        /* Ignorer lignes vides et commentaires */
+        if (!line || line.startsWith('#')) return;
+
+        /* Détecter une balise de section : [meta], [kpi], [budget] */
+        if (line.startsWith('[') && line.endsWith(']')) {
+          section = line.slice(1, -1).toLowerCase();
+          headers = null;
+          return;
+        }
+
+        if (!section) return;
+        const cols = line.split(',').map(c => c.trim());
+
+        /* Première ligne = entêtes */
+        if (!headers) { headers = cols; return; }
+
+        /* Construire l'objet ligne */
+        const row = {};
+        headers.forEach((h, i) => { row[h] = cols[i] || ''; });
+
+        if      (section === 'meta')   result.meta[row['cle']] = row['valeur'];
+        else if (section === 'kpi')    result.kpi.push(row);
+        else if (section === 'budget') result.budget.push(row);
+      });
+
+      return result;
+    }
+
+
+    /* ----------------------------------------------------------
+       FONCTION : buildDashboard(data)
+       Orchestre la construction de tous les blocs.
+    ---------------------------------------------------------- */
+    function buildDashboard(data) {
+      buildMeta(data.meta);
+      buildKPI(data.kpi);
+      buildGraphique(data.budget);
+    }
+
+
+    /* ----------------------------------------------------------
+       buildMeta — Affiche le libellé de l'affaire sous le titre
+       → Modifiable dans data.csv [meta] affaire
+    ---------------------------------------------------------- */
+    function buildMeta(meta) {
+      const affaire = meta['affaire'] || '';
+      document.getElementById('db-affaire').textContent =
+        affaire ? 'Affaire : ' + affaire : '';
+    }
+
+
+    /* ----------------------------------------------------------
+       buildKPI — Construit les 6 cartes d'indicateurs
+       Les valeurs numériques sont formatées avec séparateur de milliers.
+    ---------------------------------------------------------- */
+    function buildKPI(kpiList) {
+      const grid = document.getElementById('kpi-grid');
+      grid.innerHTML = '';
+
+      kpiList.forEach(kpi => {
+        const couleur = kpi.couleur || 'blue';
+
+        /* Formater les grands nombres avec séparateur de milliers (ex: 150 000) */
+        let valeurAffichee = kpi.valeur;
+        const num = parseFloat(kpi.valeur.replace(/\s/g, '').replace('+', ''));
+        if (!isNaN(num) && !kpi.valeur.includes('%')) {
+          valeurAffichee = Math.round(num).toLocaleString('fr-FR');
+        }
+
+        const card = document.createElement('div');
+        card.className = 'kpi-card';
+        card.innerHTML = `
+          <div class="kpi-top">
+            <span class="kpi-label">${kpi.label}</span>
+            <div class="kpi-icon ${couleur}">${ICONS[couleur] || ''}</div>
+          </div>
+          <!-- white-space:nowrap garanti par le CSS pour tenir sur une ligne -->
+          <div class="kpi-value ${couleur}">${valeurAffichee}&nbsp;${kpi.unite}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+
+    /* ----------------------------------------------------------
+       buildGraphique — Construit le graphique en barres groupées
+       Utilise Chart.js.
+
+       Chaque ligne de [budget] dans le CSV donne :
+         - un groupe de 2 barres (réalisé + objectif)
+         - un label sur l'axe X (code budget)
+
+       → Pour changer les couleurs : modifier COLOR_REALISE / COLOR_OBJECTIF
+       → Pour changer le style : modifier les options Chart.js ci-dessous
+    ---------------------------------------------------------- */
+    function buildGraphique(budgetData) {
+      const labels   = budgetData.map(r => r.code);
+      const objectif = budgetData.map(r => parseInt(r.objectif, 10));
+      const realise  = budgetData.map(r => parseInt(r.realise,  10));
+
+      new Chart(document.getElementById('budgetChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Réalisé',
+              data: realise,
+              backgroundColor: COLOR_REALISE,
+              borderRadius: 0,
+              borderSkipped: false
+            },
+            {
+              label: 'Objectif',
+              data: objectif,
+              backgroundColor: COLOR_OBJECTIF,
+              borderRadius: 0,
+              borderSkipped: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },  /* légende gérée manuellement en HTML */
+            tooltip: {
+              callbacks: {
+                /* Formate les montants dans les infobulles au survol */
+                label: ctx => ' ' + ctx.dataset.label + ' : ' +
+                  Math.round(ctx.parsed.y).toLocaleString('fr-FR') + ' €'
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 12 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#0000000f' },
+              ticks: {
+                font: { size: 12 },
+                /* Affiche les montants en K€ sur l'axe Y */
+                callback: val => val >= 1000
+                  ? (val / 1000).toFixed(0) + ' K€'
+                  : val + ' €'
+              }
+            }
+          }
+        }
+      });
+    }
+
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,64 @@
+# ============================================================
+# data.csv — Données du tableau de bord Pilotage budgétaire
+# ============================================================
+# Ce fichier contient TOUTES les données affichées dans le dashboard.
+# Pour mettre à jour le dashboard, modifiez uniquement ce fichier.
+#
+# Règles importantes :
+#   - Ne pas modifier les valeurs de la colonne "id" dans [kpi]
+#   - Les lignes commençant par # sont des commentaires (ignorées)
+#   - Les balises [meta], [kpi], [budget] marquent les sections
+#   - Ne pas supprimer ces balises
+# ============================================================
+
+
+# ------------------------------------------------------------
+# SECTION 1 : MÉTADONNÉES
+# ------------------------------------------------------------
+# → Pour changer le libellé de l'affaire : modifier la valeur "affaire"
+# → Pour changer la phase : modifier la valeur "phase"
+
+[meta]
+cle,valeur
+affaire,Automatisation ligne de production — AF-2024-087
+phase,Phase Engineering
+
+
+# ------------------------------------------------------------
+# SECTION 2 : KPI — Les 6 cartes d'indicateurs en haut
+# ------------------------------------------------------------
+# Colonnes :
+#   id      = identifiant unique — NE PAS MODIFIER
+#   label   = texte affiché au-dessus de la valeur (max ~15 caractères)
+#   valeur  = nombre affiché en grand (sans espace ni symbole €)
+#   unite   = unité affichée après la valeur (ex: €, %, K€)
+#   couleur = thème : blue | green | amber | purple | red
+
+[kpi]
+id,label,valeur,unite,couleur
+kpi_vendu,Mt vendu,150000,€,blue
+kpi_objectif,Mt objectif,123000,€,blue
+kpi_marge,Marge initiale,27000,€,green
+kpi_realise,Mt réalisé,97350,€,blue
+kpi_prevu,Mt prévu,30500,€,amber
+kpi_atterrissage,Atterrissage,127850,€,purple
+
+
+# ------------------------------------------------------------
+# SECTION 3 : BUDGET — Graphique barres groupées réalisé vs objectif
+# ------------------------------------------------------------
+# Colonnes :
+#   code     = intitulé affiché sous les barres
+#   objectif = montant objectif en € (entier, sans symbole)
+#   realise  = montant réalisé en € (entier, sans symbole)
+#
+# → Vous pouvez ajouter ou supprimer des lignes librement
+# → Le graphique s'adapte automatiquement
+
+[budget]
+code,objectif,realise
+Conception,20000,22000
+HA_ELEC,60000,51000
+HA_MECA,20000,24600
+PROD,15000,13500
+INST,8000,9600
