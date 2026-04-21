@@ -36,12 +36,12 @@ phase,Phase Engineering
 
 [kpi]
 id,label,valeur,unite,couleur
-kpi_vendu,Mt vendu,150000,€,blue
-kpi_objectif,Mt objectif,123000,€,blue
-kpi_marge,Marge initiale,27000,€,green
-kpi_realise,Mt réalisé,97350,€,blue
-kpi_prevu,Mt prévu,30500,€,amber
-kpi_atterrissage,Atterrissage,127850,€,purple
+kpi_vendu,Mt vendu,75000,€,blue
+kpi_objectif,Mt objectif,65690,€,blue
+kpi_marge,Marge initiale,5864,€,green
+kpi_realise,Mt réalisé,400,€,blue
+kpi_prevu,Mt prévu,20913,€,amber
+kpi_atterrissage,Atterrissage,58600,€,purple
 
 
 # ------------------------------------------------------------
@@ -57,8 +57,8 @@ kpi_atterrissage,Atterrissage,127850,€,purple
 
 [budget]
 code,objectif,realise
-Conception,20000,22000
-HA_ELEC,60000,51000
-HA_MECA,20000,24600
-PROD,15000,13500
-INST,8000,9600
+Conception,20000,5000
+HA_ELEC,15000,0
+HA_MECA & ST,18000,0
+PROD,2000,0
+INST,15000,0
