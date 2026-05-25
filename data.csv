@@ -39,9 +39,9 @@ id,label,valeur,unite,couleur
 kpi_vendu,Mt vendu,75000,€,blue
 kpi_objectif,Mt objectif,65690,€,blue
 kpi_marge,Marge initiale,5864,€,green
-kpi_realise,Mt réalisé,400,€,blue
-kpi_prevu,Mt prévu,20913,€,amber
-kpi_atterrissage,Atterrissage,58600,€,purple
+kpi_realise,Mt réalisé,5000,€,blue
+kpi_prevu,Mt prévu,40000,€,amber
+kpi_atterrissage,Atterrissage,45000,€,purple
 
 
 # ------------------------------------------------------------
